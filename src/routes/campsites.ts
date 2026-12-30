@@ -22,7 +22,7 @@ export function campsitesRouter(db: Database) {
     if (sort === '-price') found.sort((a, b) => b.price - a.price)
 
     const start = (page - 1) * limit
-    const items = found.slice(start, start + limit)
+    const items = found.slice(start, start + limit).map((site) => ({ ...site, pricePerNight: site.price }))
 
     res.json({ total: found.length, items })
   })
