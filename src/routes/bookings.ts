@@ -1,12 +1,8 @@
 import { Router } from 'express'
-import { campsites, type Booking } from '../data.ts'
+import type { Booking, Campsite } from '../data.ts'
+import type { Database } from '../db.ts'
 import { bookingInput } from '../schemas.ts'
 import { badRequest, validBody } from '../validate.ts'
-
-export const bookingsRouter = Router()
-
-const bookings: Booking[] = []
-let nextId = 1
 
 const DAY = 24 * 60 * 60 * 1000
 const countNights = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY
@@ -14,67 +10,84 @@ const countNights = (from: string, to: string) => (Date.parse(to) - Date.parse(f
 type Input = Omit<Booking, 'id' | 'total'>
 type Check = { status: number; error: string } | { total: number }
 
-function check({ campsiteId, guests, from, to }: Input, ownId?: number): Check {
-  const campsite = campsites.find((site) => site.id === campsiteId)
-  if (!campsite) return { status: 404, error: 'Campsite not found' }
-  if (guests > campsite.maxGuests) {
-    return { status: 422, error: `This campsite is for ${campsite.maxGuests} guests` }
+export function bookingsRouter(db: Database) {
+  const router = Router()
+
+  const findBooking = (id: string) =>
+    db.prepare('SELECT * FROM bookings WHERE id = ?').get(id) as Booking | undefined
+
+  function check({ campsiteId, guests, from, to }: Input, ownId = 0): Check {
+    const campsite = db.prepare('SELECT * FROM campsites WHERE id = ?').get(campsiteId) as Campsite | undefined
+    if (!campsite) return { status: 404, error: 'Campsite not found' }
+    if (guests > campsite.maxGuests) {
+      return { status: 422, error: `This campsite is for ${campsite.maxGuests} guests` }
+    }
+
+    const taken = db
+      .prepare('SELECT id FROM bookings WHERE id <> ? AND campsiteId = ? AND ? < "to" AND "from" < ?')
+      .get(ownId, campsiteId, from, to)
+    if (taken) return { status: 409, error: 'This campsite is already booked' }
+
+    return { total: countNights(from, to) * campsite.price }
   }
 
-  const taken = bookings.some(
-    (other) => other.id !== ownId && other.campsiteId === campsiteId && from < other.to && other.from < to,
-  )
-  if (taken) return { status: 409, error: 'This campsite is already booked' }
+  const save = (id: number, input: Input, total: number) =>
+    db
+      .prepare(
+        `UPDATE bookings SET campsiteId = :campsiteId, name = :name, guests = :guests,
+         "from" = :from, "to" = :to, total = :total WHERE id = :id RETURNING *`,
+      )
+      .get({ ...input, total, id })
 
-  return { total: countNights(from, to) * campsite.price }
+  router.post('/', validBody(bookingInput), (req, res) => {
+    const result = check(req.body)
+    if ('error' in result) return res.status(result.status).json({ error: result.error })
+
+    const booking = db
+      .prepare(
+        `INSERT INTO bookings (campsiteId, name, guests, "from", "to", total)
+         VALUES (:campsiteId, :name, :guests, :from, :to, :total) RETURNING *`,
+      )
+      .get({ ...req.body, total: result.total }) as Booking
+
+    res.status(201).location(`/bookings/${booking.id}`).json(booking)
+  })
+
+  router.get('/:id', (req, res) => {
+    const booking = findBooking(req.params.id)
+    if (!booking) return res.status(404).json({ error: 'Booking not found' })
+    res.json(booking)
+  })
+
+  router.patch('/:id', (req, res) => {
+    const booking = findBooking(req.params.id)
+    if (!booking) return res.status(404).json({ error: 'Booking not found' })
+
+    const { id, total, ...old } = booking
+    const input = bookingInput.safeParse({ ...old, ...req.body })
+    if (!input.success) return res.status(400).json(badRequest(input.error))
+
+    const result = check(input.data, id)
+    if ('error' in result) return res.status(result.status).json({ error: result.error })
+
+    res.json(save(id, input.data, result.total))
+  })
+
+  router.put('/:id', validBody(bookingInput), (req, res) => {
+    const booking = findBooking(String(req.params.id))
+    if (!booking) return res.status(404).json({ error: 'Booking not found' })
+
+    const result = check(req.body, booking.id)
+    if ('error' in result) return res.status(result.status).json({ error: result.error })
+
+    res.json(save(booking.id, req.body, result.total))
+  })
+
+  router.delete('/:id', (req, res) => {
+    const { changes } = db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id)
+    if (!changes) return res.status(404).json({ error: 'Booking not found' })
+    res.status(204).end()
+  })
+
+  return router
 }
-
-bookingsRouter.post('/', validBody(bookingInput), (req, res) => {
-  const result = check(req.body)
-  if ('error' in result) return res.status(result.status).json({ error: result.error })
-
-  const booking = { id: nextId++, ...req.body, total: result.total }
-
-  bookings.push(booking)
-  res.status(201).location(`/bookings/${booking.id}`).json(booking)
-})
-
-bookingsRouter.get('/:id', (req, res) => {
-  const booking = bookings.find((booking) => booking.id === Number(req.params.id))
-  if (!booking) return res.status(404).json({ error: 'Booking not found' })
-  res.json(booking)
-})
-
-bookingsRouter.patch('/:id', (req, res) => {
-  const booking = bookings.find((booking) => booking.id === Number(req.params.id))
-  if (!booking) return res.status(404).json({ error: 'Booking not found' })
-
-  const { id, total, ...old } = booking
-  const input = bookingInput.safeParse({ ...old, ...req.body })
-  if (!input.success) return res.status(400).json(badRequest(input.error))
-
-  const result = check(input.data, booking.id)
-  if ('error' in result) return res.status(result.status).json({ error: result.error })
-
-  Object.assign(booking, input.data, { total: result.total })
-  res.json(booking)
-})
-
-bookingsRouter.put('/:id', validBody(bookingInput), (req, res) => {
-  const booking = bookings.find((booking) => booking.id === Number(req.params.id))
-  if (!booking) return res.status(404).json({ error: 'Booking not found' })
-
-  const result = check(req.body, booking.id)
-  if ('error' in result) return res.status(result.status).json({ error: result.error })
-
-  Object.assign(booking, req.body, { total: result.total })
-  res.json(booking)
-})
-
-bookingsRouter.delete('/:id', (req, res) => {
-  const index = bookings.findIndex((booking) => booking.id === Number(req.params.id))
-  if (index === -1) return res.status(404).json({ error: 'Booking not found' })
-
-  bookings.splice(index, 1)
-  res.status(204).end()
-})

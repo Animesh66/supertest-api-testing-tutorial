@@ -1,0 +1,23 @@
+import { DatabaseSync } from 'node:sqlite'
+import { campsites } from './data.ts'
+
+export function openDatabase(file: string) {
+  const db = new DatabaseSync(file)
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS campsites (
+      id INTEGER PRIMARY KEY, parkId INTEGER, name TEXT, type TEXT, price INTEGER, maxGuests INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campsiteId INTEGER, name TEXT, guests INTEGER,
+      "from" TEXT, "to" TEXT, total INTEGER
+    );
+  `)
+
+  const insert = db.prepare('INSERT OR IGNORE INTO campsites VALUES (:id, :parkId, :name, :type, :price, :maxGuests)')
+  for (const campsite of campsites) insert.run(campsite)
+
+  return db
+}
+
+export type Database = DatabaseSync

@@ -1,6 +1,14 @@
+import type { Express } from 'express'
 import request from 'supertest'
-import { expect, test } from 'vitest'
-import { app } from '../src/app.ts'
+import { beforeEach, expect, test } from 'vitest'
+import { createApp } from '../src/app.ts'
+import { openDatabase } from '../src/db.ts'
+
+let app: Express
+
+beforeEach(() => {
+  app = createApp(openDatabase(':memory:'))
+})
 
 test('books a campsite', async () => {
   const response = await request(app)

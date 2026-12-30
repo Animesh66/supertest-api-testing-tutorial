@@ -1,6 +1,14 @@
+import type { Express } from 'express'
 import request from 'supertest'
-import { describe, expect, test } from 'vitest'
-import { app } from '../src/app.ts'
+import { beforeEach, describe, expect, test } from 'vitest'
+import { createApp } from '../src/app.ts'
+import { openDatabase } from '../src/db.ts'
+
+let app: Express
+
+beforeEach(() => {
+  app = createApp(openDatabase(':memory:'))
+})
 
 describe('filters', () => {
   test.each([

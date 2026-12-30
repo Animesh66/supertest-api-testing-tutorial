@@ -1,6 +1,14 @@
+import type { Express } from 'express'
 import request from 'supertest'
-import { expect, test } from 'vitest'
-import { app } from '../src/app.ts'
+import { beforeEach, expect, test } from 'vitest'
+import { createApp } from '../src/app.ts'
+import { openDatabase } from '../src/db.ts'
+
+let app: Express
+
+beforeEach(() => {
+  app = createApp(openDatabase(':memory:'))
+})
 
 test('a new booking can be read', async () => {
   const maya = { campsiteId: 4, name: 'Maya', guests: 2, from: '2027-05-01', to: '2027-05-04' }

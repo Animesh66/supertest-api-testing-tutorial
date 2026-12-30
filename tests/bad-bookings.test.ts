@@ -1,6 +1,14 @@
+import type { Express } from 'express'
 import request from 'supertest'
-import { expect, test } from 'vitest'
-import { app } from '../src/app.ts'
+import { beforeEach, expect, test } from 'vitest'
+import { createApp } from '../src/app.ts'
+import { openDatabase } from '../src/db.ts'
+
+let app: Express
+
+beforeEach(() => {
+  app = createApp(openDatabase(':memory:'))
+})
 
 const good = { campsiteId: 3, name: 'Zoe', guests: 2, from: '2027-07-10', to: '2027-07-13' }
 

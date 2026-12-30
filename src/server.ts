@@ -1,4 +1,7 @@
-import { app } from './app.ts'
+import { createApp } from './app.ts'
+import { openDatabase } from './db.ts'
+
+const app = createApp(openDatabase(process.env.DB_FILE ?? 'camp.db'))
 
 const port = Number(process.env.PORT ?? 3000)
 

@@ -24,3 +24,5 @@ export type Booking = {
   to: string
   total: number
 }
+
+export type Campsite = (typeof campsites)[number]
