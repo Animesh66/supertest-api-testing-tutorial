@@ -6,7 +6,9 @@
   "scripts": {
     "test": "vitest run",
     "dev": "node --disable-warning=ExperimentalWarning --watch src/server.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "start": "node --disable-warning=ExperimentalWarning src/server.ts",
+    "smoke": "vitest run --config vitest.smoke.config.ts"
   },
   "keywords": [],
   "author": "",

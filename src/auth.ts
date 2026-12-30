@@ -7,6 +7,10 @@ import { samePassword } from './passwords.ts'
 import { loginInput } from './schemas.ts'
 import { validBody } from './validate.ts'
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('Please set JWT_SECRET, the server does not start without it')
+}
+
 export const SECRET = process.env.JWT_SECRET ?? 'only-for-my-own-computer'
 
 export const createToken = (user: Pick<User, 'id' | 'role'>) =>

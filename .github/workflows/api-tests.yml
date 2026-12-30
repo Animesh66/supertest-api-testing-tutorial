@@ -1,0 +1,36 @@
+name: API tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npx vitest run --coverage
+
+      - name: Smoke tests on a running server
+        env:
+          NODE_ENV: production
+          JWT_SECRET: only-for-this-run
+          API_URL: http://localhost:3000
+          SMOKE_EMAIL: leo@example.com
+          SMOKE_PASSWORD: pine-trail-2027
+        run: |
+          npm start &
+          curl --retry 10 --retry-connrefused --silent http://localhost:3000/health
+          npm run smoke
