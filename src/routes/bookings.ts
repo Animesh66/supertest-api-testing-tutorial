@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { requireRole } from '../auth.ts'
 import type { Booking, Campsite } from '../data.ts'
 import type { Database } from '../db.ts'
+import type { Pay } from '../payments.ts'
 import { bookingInput } from '../schemas.ts'
 import { badRequest, validBody } from '../validate.ts'
 
@@ -11,7 +12,7 @@ const countNights = (from: string, to: string) => (Date.parse(to) - Date.parse(f
 type Input = Omit<Booking, 'id' | 'total' | 'userId'>
 type Check = { status: number; error: string } | { total: number }
 
-export function bookingsRouter(db: Database) {
+export function bookingsRouter(db: Database, pay: Pay) {
   const router = Router()
 
   const findBooking = (id: string) =>
@@ -40,7 +41,7 @@ export function bookingsRouter(db: Database) {
       )
       .get({ ...input, total, id })
 
-  router.post('/', validBody(bookingInput), (req, res) => {
+  router.post('/', validBody(bookingInput), async (req, res) => {
     const result = check(req.body)
     if ('error' in result) return res.status(result.status).json({ error: result.error })
 
@@ -50,6 +51,12 @@ export function bookingsRouter(db: Database) {
          VALUES (:campsiteId, :name, :guests, :from, :to, :total, :userId) RETURNING *`,
       )
       .get({ ...req.body, total: result.total, userId: res.locals.user.id }) as Booking
+
+    const paid = await pay(result.total).catch(() => false)
+    if (!paid) {
+      db.prepare('DELETE FROM bookings WHERE id = ?').run(booking.id)
+      return res.status(402).json({ error: 'The payment did not work' })
+    }
 
     res.status(201).location(`/bookings/${booking.id}`).json(booking)
   })
@@ -107,6 +114,11 @@ export function bookingsRouter(db: Database) {
   })
 
   router.delete('/:id', (req, res) => {
+    const { from } = res.locals.booking as Booking
+    const tooLate = Date.parse(from) - Date.now() < 2 * DAY
+    if (tooLate && res.locals.user.role !== 'ranger') {
+      return res.status(409).json({ error: 'You can cancel until 48 hours before you arrive' })
+    }
     db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id)
     res.status(204).end()
   })

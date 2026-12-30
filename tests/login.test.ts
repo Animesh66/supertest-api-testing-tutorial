@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import { afterEach, expect, vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { createToken, SECRET } from '../src/auth.ts'
 import { TRAINING_PASSWORD } from '../src/data.ts'
 import { test } from './helpers.ts'
@@ -53,6 +53,3 @@ test('a login is good for one hour', async ({ api }) => {
   await read().expect(401)
 })
 
-afterEach(() => {
-  vi.useRealTimers()
-})

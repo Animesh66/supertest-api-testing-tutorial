@@ -24,7 +24,7 @@ export async function book(api: Api, changes: Partial<Input> = {}): Promise<Book
   return response.body
 }
 
-async function loginAs(app: Express, name: string): Promise<Api> {
+export async function loginAs(app: Express, name: string): Promise<Api> {
   const login = { email: `${name}@example.com`, password: TRAINING_PASSWORD }
   const { body } = await request(app).post('/login').send(login).expect(200)
   return request.agent(app).auth(body.token, { type: 'bearer' })

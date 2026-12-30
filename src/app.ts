@@ -4,13 +4,14 @@ import { loginRouter, requireUser } from './auth.ts'
 import type { Database } from './db.ts'
 
 import { errorHandler, unknownPath } from './errors.ts'
+import { trainingBank } from './payments.ts'
 import { bookingsRouter } from './routes/bookings.ts'
 import { campsitesRouter } from './routes/campsites.ts'
 import { parksRouter } from './routes/parks.ts'
 import { photosRouter } from './routes/photos.ts'
 import { sessionRouter } from './routes/session.ts'
 
-export function createApp(db: Database) {
+export function createApp(db: Database, { pay = trainingBank } = {}) {
   const app = express()
 
   app.use(express.json())
@@ -25,7 +26,7 @@ export function createApp(db: Database) {
   app.use('/', sessionRouter(db))
   app.use('/login', loginRouter(db))
   app.use('/photos', photosRouter(db))
-  app.use('/bookings', requireUser, bookingsRouter(db))
+  app.use('/bookings', requireUser, bookingsRouter(db, pay))
 
   app.use(unknownPath)
   app.use(errorHandler)

@@ -1,0 +1,9 @@
+import { afterEach, beforeEach, vi } from 'vitest'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-06-01T10:00:00Z') })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
