@@ -1,9 +1,11 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import { requireRole, requireUser } from '../auth.ts'
 import type { Campsite } from '../data.ts'
 import type { Database } from '../db.ts'
 import { campsiteQuery, priceInput } from '../schemas.ts'
 import { badRequest, validBody } from '../validate.ts'
+import { getForecast } from '../weather.ts'
 
 export function campsitesRouter(db: Database) {
   const router = Router()
@@ -32,5 +34,15 @@ export function campsitesRouter(db: Database) {
     if (!campsite) return res.status(404).json({ error: 'Campsite not found' })
     res.json(campsite)
   })
+  router.get('/:id/weather', async (req, res) => {
+    const day = z.iso.date().safeParse(req.query.day)
+    if (!day.success) return res.status(400).json(badRequest(day.error))
+
+    const campsite = db.prepare('SELECT * FROM campsites WHERE id = ?').get(req.params.id) as Campsite | undefined
+    if (!campsite) return res.status(404).json({ error: 'Campsite not found' })
+
+    res.json({ campsite: campsite.name, day: day.data, weather: await getForecast(campsite.parkId, day.data) })
+  })
+
   return router
 }
