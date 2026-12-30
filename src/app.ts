@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser'
 import express from 'express'
 import { loginRouter, requireUser } from './auth.ts'
 import type { Database } from './db.ts'
@@ -6,11 +7,13 @@ import { errorHandler, unknownPath } from './errors.ts'
 import { bookingsRouter } from './routes/bookings.ts'
 import { campsitesRouter } from './routes/campsites.ts'
 import { parksRouter } from './routes/parks.ts'
+import { sessionRouter } from './routes/session.ts'
 
 export function createApp(db: Database) {
   const app = express()
 
   app.use(express.json())
+  app.use(cookieParser())
 
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' })
@@ -18,6 +21,7 @@ export function createApp(db: Database) {
 
   app.use('/parks', parksRouter)
   app.use('/campsites', campsitesRouter(db))
+  app.use('/', sessionRouter(db))
   app.use('/login', loginRouter(db))
   app.use('/bookings', requireUser, bookingsRouter(db))
 

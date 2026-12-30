@@ -30,7 +30,7 @@ export function loginRouter(db: Database) {
 }
 
 export const requireUser: RequestHandler = (req, res, next) => {
-  const token = req.get('Authorization')?.replace(/^Bearer /i, '') ?? ''
+  const token = req.get('Authorization')?.replace(/^Bearer /i, '') ?? req.cookies.session ?? ''
 
   try {
     const { sub, role } = jwt.verify(token, SECRET, { algorithms: ['HS256'] }) as jwt.JwtPayload
