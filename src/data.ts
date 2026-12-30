@@ -14,3 +14,13 @@ export const campsites = [
   { id: 7, parkId: 3, name: 'Sunset Point', type: 'tent', price: 18, maxGuests: 2 },
   { id: 8, parkId: 3, name: 'Canyon Stop', type: 'rv', price: 30, maxGuests: 4 },
 ]
+
+export type Booking = {
+  id: number
+  campsiteId: number
+  name: string
+  guests: number
+  from: string
+  to: string
+  total: number
+}
