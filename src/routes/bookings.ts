@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { campsites, type Booking } from '../data.ts'
+import { bookingInput } from '../schemas.ts'
+import { validBody } from '../validate.ts'
 
 export const bookingsRouter = Router()
 
@@ -8,7 +10,7 @@ const bookings: Booking[] = []
 const DAY = 24 * 60 * 60 * 1000
 const countNights = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY
 
-bookingsRouter.post('/', (req, res) => {
+bookingsRouter.post('/', validBody(bookingInput), (req, res) => {
   const { campsiteId, name, guests, from, to } = req.body
 
   const campsite = campsites.find((site) => site.id === campsiteId)

@@ -63,3 +63,15 @@ describe('pages', () => {
     expect(new Set(seen).size).toBe(8)
   })
 })
+
+test.each([
+  { page: 0 },
+  { limit: -5 },
+  { limit: 1_000_000 },
+  { maxPrice: 'cheap' },
+  { sort: 'banana' },
+])('says no to %o', async (query) => {
+  const response = await request(app).get('/campsites').query(query).expect(400)
+
+  expect(Object.keys(response.body.fields)).toEqual(Object.keys(query))
+})

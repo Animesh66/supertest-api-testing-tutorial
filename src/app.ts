@@ -1,4 +1,5 @@
 import express from 'express'
+import { errorHandler, unknownPath } from './errors.ts'
 import { bookingsRouter } from './routes/bookings.ts'
 import { campsitesRouter } from './routes/campsites.ts'
 import { parksRouter } from './routes/parks.ts'
@@ -14,3 +15,6 @@ app.get('/health', (req, res) => {
 app.use('/parks', parksRouter)
 app.use('/campsites', campsitesRouter)
 app.use('/bookings', bookingsRouter)
+
+app.use(unknownPath)
+app.use(errorHandler)
