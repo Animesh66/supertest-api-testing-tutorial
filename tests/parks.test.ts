@@ -1,17 +1,8 @@
-import type { Express } from 'express'
-import request from 'supertest'
-import { beforeEach, expect, test } from 'vitest'
-import { createApp } from '../src/app.ts'
-import { openDatabase } from '../src/db.ts'
+import { expect } from 'vitest'
+import { test } from './helpers.ts'
 
-let app: Express
-
-beforeEach(() => {
-  app = createApp(openDatabase(':memory:'))
-})
-
-test('gives all parks', async () => {
-  const response = await request(app).get('/parks').expect(200)
+test('gives all parks', async ({ api }) => {
+  const response = await api.get('/parks').expect(200)
 
   expect(response.body.map((park: { name: string }) => park.name)).toEqual([
     'Eagle Peak',
@@ -20,20 +11,10 @@ test('gives all parks', async () => {
   ])
 })
 
-test('gives one park', async () => {
-  const response = await request(app).get('/parks/1').expect(200)
-
-  expect(response.body).toEqual({
-    id: 1,
-    name: 'Eagle Peak',
-    state: 'Montana',
-    elevation: 2100,
-  })
+test('gives one park', async ({ api }) => {
+  await api.get('/parks/1').expect(200, { id: 1, name: 'Eagle Peak', state: 'Montana', elevation: 2100 })
 })
 
-test('says it, when a park does not exist', async () => {
-  await request(app)
-    .get('/parks/99')
-    .expect(404)
-    .expect({ error: 'Park not found' })
+test('says it, when a park does not exist', async ({ api }) => {
+  await api.get('/parks/99').expect(404, { error: 'Park not found' })
 })
