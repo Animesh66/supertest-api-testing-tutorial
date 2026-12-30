@@ -53,17 +53,33 @@ export function bookingsRouter(db: Database) {
     res.status(201).location(`/bookings/${booking.id}`).json(booking)
   })
 
-  router.get('/:id', (req, res) => {
-    const booking = findBooking(req.params.id)
+  router.get('/', (req, res) => {
+    const { id, role } = res.locals.user
+    const own = db.prepare('SELECT * FROM bookings WHERE userId = ? ORDER BY id')
+    const all = db.prepare('SELECT * FROM bookings ORDER BY id')
+
+    res.json(role === 'ranger' ? all.all() : own.all(id))
+  })
+
+  router.param('id', (req, res, next, id) => {
+    const booking = findBooking(id)
     if (!booking) return res.status(404).json({ error: 'Booking not found' })
-    res.json(booking)
+
+    const { user } = res.locals
+    if (booking.userId !== user.id && user.role !== 'ranger') {
+      return res.status(403).json({ error: 'This is not your booking' })
+    }
+
+    res.locals.booking = booking
+    next()
+  })
+
+  router.get('/:id', (req, res) => {
+    res.json(res.locals.booking)
   })
 
   router.patch('/:id', (req, res) => {
-    const booking = findBooking(req.params.id)
-    if (!booking) return res.status(404).json({ error: 'Booking not found' })
-
-    const { id, total, userId, ...old } = booking
+    const { id, total, userId, ...old } = res.locals.booking as Booking
     const input = bookingInput.safeParse({ ...old, ...req.body })
     if (!input.success) return res.status(400).json(badRequest(input.error))
 
@@ -74,18 +90,15 @@ export function bookingsRouter(db: Database) {
   })
 
   router.put('/:id', validBody(bookingInput), (req, res) => {
-    const booking = findBooking(String(req.params.id))
-    if (!booking) return res.status(404).json({ error: 'Booking not found' })
-
-    const result = check(req.body, booking.id)
+    const { id } = res.locals.booking as Booking
+    const result = check(req.body, id)
     if ('error' in result) return res.status(result.status).json({ error: result.error })
 
-    res.json(save(booking.id, req.body, result.total))
+    res.json(save(id, req.body, result.total))
   })
 
   router.delete('/:id', (req, res) => {
-    const { changes } = db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id)
-    if (!changes) return res.status(404).json({ error: 'Booking not found' })
+    db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id)
     res.status(204).end()
   })
 

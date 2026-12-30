@@ -1,8 +1,9 @@
 import { Router } from 'express'
+import { requireRole, requireUser } from '../auth.ts'
 import type { Campsite } from '../data.ts'
 import type { Database } from '../db.ts'
-import { campsiteQuery } from '../schemas.ts'
-import { badRequest } from '../validate.ts'
+import { campsiteQuery, priceInput } from '../schemas.ts'
+import { badRequest, validBody } from '../validate.ts'
 
 export function campsitesRouter(db: Database) {
   const router = Router()
@@ -26,5 +27,10 @@ export function campsitesRouter(db: Database) {
     res.json({ total: found.length, items })
   })
 
+  router.patch('/:id', requireUser, requireRole('ranger'), validBody(priceInput), (req, res) => {
+    const campsite = db.prepare('UPDATE campsites SET price = ? WHERE id = ? RETURNING *').get(req.body.price, String(req.params.id))
+    if (!campsite) return res.status(404).json({ error: 'Campsite not found' })
+    res.json(campsite)
+  })
   return router
 }

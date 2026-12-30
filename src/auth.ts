@@ -40,3 +40,8 @@ export const requireUser: RequestHandler = (req, res, next) => {
     res.status(401).json({ error: 'Please log in' })
   }
 }
+
+export const requireRole = (role: string): RequestHandler => (req, res, next) => {
+  if (res.locals.user.role !== role) return res.status(403).json({ error: `Only for a ${role}` })
+  next()
+}

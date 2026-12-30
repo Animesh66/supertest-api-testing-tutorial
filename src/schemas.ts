@@ -25,3 +25,5 @@ export const loginInput = z.strictObject({
   email: z.email().toLowerCase(),
   password: z.string().min(1).max(200),
 })
+
+export const priceInput = z.strictObject({ price: z.int().min(1).max(1000) })

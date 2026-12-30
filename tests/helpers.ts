@@ -37,3 +37,5 @@ export const test = base
   .extend('leo', ({ app }) => loginAs(app, 'leo'))
 
   .extend('browser', ({ app }) => request.agent(app))
+
+  .extend('rita', ({ app }) => loginAs(app, 'rita'))
