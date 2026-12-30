@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { requireRole } from '../auth.ts'
 import type { Booking, Campsite } from '../data.ts'
 import type { Database } from '../db.ts'
 import { bookingInput } from '../schemas.ts'
@@ -59,6 +60,14 @@ export function bookingsRouter(db: Database) {
     const all = db.prepare('SELECT * FROM bookings ORDER BY id')
 
     res.json(role === 'ranger' ? all.all() : own.all(id))
+  })
+
+  router.get('/export.csv', requireRole('ranger'), (req, res) => {
+    const rows = db.prepare('SELECT * FROM bookings ORDER BY id').all() as Booking[]
+    const quote = (value: string | number) => (/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : value)
+    const lines = rows.map((row) => [row.id, row.campsiteId, row.name, row.from, row.to, row.total].map(quote).join(','))
+
+    res.attachment('bookings.csv').send(['id,campsite,name,from,to,total', ...lines, ''].join('\r\n'))
   })
 
   router.param('id', (req, res, next, id) => {

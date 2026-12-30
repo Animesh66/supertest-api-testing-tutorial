@@ -12,6 +12,9 @@ export function openDatabase(file: string) {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY, name TEXT, email TEXT UNIQUE, role TEXT, password TEXT
     );
+    CREATE TABLE IF NOT EXISTS photos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, campsiteId INTEGER, caption TEXT, type TEXT, data BLOB
+    );
     CREATE TABLE IF NOT EXISTS bookings (
       id INTEGER PRIMARY KEY AUTOINCREMENT, campsiteId INTEGER, name TEXT, guests INTEGER,
       "from" TEXT, "to" TEXT, total INTEGER, userId INTEGER

@@ -7,6 +7,7 @@ import { errorHandler, unknownPath } from './errors.ts'
 import { bookingsRouter } from './routes/bookings.ts'
 import { campsitesRouter } from './routes/campsites.ts'
 import { parksRouter } from './routes/parks.ts'
+import { photosRouter } from './routes/photos.ts'
 import { sessionRouter } from './routes/session.ts'
 
 export function createApp(db: Database) {
@@ -23,6 +24,7 @@ export function createApp(db: Database) {
   app.use('/campsites', campsitesRouter(db))
   app.use('/', sessionRouter(db))
   app.use('/login', loginRouter(db))
+  app.use('/photos', photosRouter(db))
   app.use('/bookings', requireUser, bookingsRouter(db))
 
   app.use(unknownPath)
