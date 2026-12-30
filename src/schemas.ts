@@ -1,17 +1,15 @@
 import { z } from 'zod'
 
+const days = { campsiteId: z.int().positive(), from: z.iso.date(), to: z.iso.date() }
+
+const inOrder = (input: { from: string; to: string }) => input.from < input.to
+const problem = { path: ['to'], error: 'The last day must be after the first day' }
+
 export const bookingInput = z
-  .strictObject({
-    campsiteId: z.int().positive(),
-    name: z.string().trim().min(1).max(60),
-    guests: z.int().min(1),
-    from: z.iso.date(),
-    to: z.iso.date(),
-  })
-  .refine((booking) => booking.from < booking.to, {
-    path: ['to'],
-    error: 'The last day must be after the first day',
-  })
+  .strictObject({ ...days, name: z.string().trim().min(1).max(60), guests: z.int().min(1) })
+  .refine(inOrder, problem)
+
+export const waitlistInput = z.strictObject(days).refine(inOrder, problem)
 
 export const campsiteQuery = z.object({
   type: z.string().optional(),
@@ -22,7 +20,7 @@ export const campsiteQuery = z.object({
 })
 
 export const loginInput = z.strictObject({
-  email: z.email().toLowerCase(),
+  email: z.email(),
   password: z.string().min(1).max(200),
 })
 

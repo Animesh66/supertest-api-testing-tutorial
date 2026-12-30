@@ -10,6 +10,7 @@ import { campsitesRouter } from './routes/campsites.ts'
 import { parksRouter } from './routes/parks.ts'
 import { photosRouter } from './routes/photos.ts'
 import { sessionRouter } from './routes/session.ts'
+import { waitlistRouter } from './routes/waitlist.ts'
 
 export function createApp(db: Database, { pay = trainingBank } = {}) {
   const app = express()
@@ -25,6 +26,7 @@ export function createApp(db: Database, { pay = trainingBank } = {}) {
   app.use('/campsites', campsitesRouter(db))
   app.use('/', sessionRouter(db))
   app.use('/login', loginRouter(db))
+  app.use('/waitlist', requireUser, waitlistRouter(db))
   app.use('/photos', photosRouter(db))
   app.use('/bookings', requireUser, bookingsRouter(db, pay))
 

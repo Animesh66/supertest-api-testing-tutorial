@@ -20,3 +20,10 @@ test('POST /bookings, all the problems', async ({ api, maya }) => {
   keepsContract(await send(newBooking()).expect(409), '/bookings')
   keepsContract(await send(newBooking({ guests: 5 })).expect(422), '/bookings')
 })
+
+test('POST /waitlist', async ({ maya, leo }) => {
+  const { campsiteId, from, to } = await book(maya)
+
+  keepsContract(await leo.post('/waitlist').send({ campsiteId, from, to }).expect(201), '/waitlist')
+  keepsContract(await leo.post('/waitlist').send({ campsiteId, from, to }).expect(409), '/waitlist')
+})

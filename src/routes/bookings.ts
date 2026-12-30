@@ -18,7 +18,7 @@ export function bookingsRouter(db: Database, pay: Pay) {
   const findBooking = (id: string) =>
     db.prepare('SELECT * FROM bookings WHERE id = ?').get(id) as Booking | undefined
 
-  function check({ campsiteId, guests, from, to }: Input, ownId = 0): Check {
+  function check({ campsiteId, guests, from, to }: Input, userId: number, ownId = 0): Check {
     const campsite = db.prepare('SELECT * FROM campsites WHERE id = ?').get(campsiteId) as Campsite | undefined
     if (!campsite) return { status: 404, error: 'Campsite not found' }
     if (guests > campsite.maxGuests) {
@@ -30,6 +30,13 @@ export function bookingsRouter(db: Database, pay: Pay) {
       .get(ownId, campsiteId, from, to)
     if (taken) return { status: 409, error: 'This campsite is already booked' }
 
+    const held = db
+      .prepare(
+        `SELECT id FROM waitlist
+         WHERE campsiteId = ? AND ? < "to" AND "from" < ? AND offeredUntil > ? AND userId <> ?`,
+      )
+      .get(campsiteId, from, to, Date.now(), userId)
+    if (held) return { status: 409, error: 'This campsite is held for the waiting list' }
     return { total: countNights(from, to) * campsite.price }
   }
 
@@ -41,8 +48,16 @@ export function bookingsRouter(db: Database, pay: Pay) {
       )
       .get({ ...input, total, id })
 
+  function offerToWaitlist({ campsiteId, from, to }: Booking) {
+    db.prepare(
+      `UPDATE waitlist SET offeredUntil = ? WHERE id = (
+         SELECT id FROM waitlist
+         WHERE campsiteId = ? AND ? < "to" AND "from" < ? AND offeredUntil IS NULL ORDER BY id LIMIT 1)`,
+    ).run(Date.now() + DAY, campsiteId, from, to)
+  }
+
   router.post('/', validBody(bookingInput), async (req, res) => {
-    const result = check(req.body)
+    const result = check(req.body, res.locals.user.id)
     if ('error' in result) return res.status(result.status).json({ error: result.error })
 
     const booking = db
@@ -58,6 +73,9 @@ export function bookingsRouter(db: Database, pay: Pay) {
       return res.status(402).json({ error: 'The payment did not work' })
     }
 
+    db.prepare('DELETE FROM waitlist WHERE userId = ? AND campsiteId = ? AND ? < "to" AND "from" < ?').run(
+      booking.userId, booking.campsiteId, booking.from, booking.to,
+    )
     res.status(201).location(`/bookings/${booking.id}`).json(booking)
   })
 
@@ -99,15 +117,15 @@ export function bookingsRouter(db: Database, pay: Pay) {
     const input = bookingInput.safeParse({ ...old, ...req.body })
     if (!input.success) return res.status(400).json(badRequest(input.error))
 
-    const result = check(input.data, id)
+    const result = check(input.data, userId, id)
     if ('error' in result) return res.status(result.status).json({ error: result.error })
 
     res.json(save(id, input.data, result.total))
   })
 
   router.put('/:id', validBody(bookingInput), (req, res) => {
-    const { id } = res.locals.booking as Booking
-    const result = check(req.body, id)
+    const { id, userId } = res.locals.booking as Booking
+    const result = check(req.body, userId, id)
     if ('error' in result) return res.status(result.status).json({ error: result.error })
 
     res.json(save(id, req.body, result.total))
@@ -120,6 +138,7 @@ export function bookingsRouter(db: Database, pay: Pay) {
       return res.status(409).json({ error: 'You can cancel until 48 hours before you arrive' })
     }
     db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id)
+    offerToWaitlist(res.locals.booking)
     res.status(204).end()
   })
 
