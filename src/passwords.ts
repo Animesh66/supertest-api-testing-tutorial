@@ -1,11 +1,15 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 
+// Slow on purpose. Only the tests may use a smaller number
+const COST = Number(process.env.PASSWORD_COST ?? 16384)
+
 export function hashPassword(password: string) {
   const salt = randomBytes(16)
-  return `${salt.toString('hex')}:${scryptSync(password, salt, 32).toString('hex')}`
+  return `${COST}:${salt.toString('hex')}:${scryptSync(password, salt, 32, { N: COST }).toString('hex')}`
 }
 
 export function samePassword(password: string, saved: string) {
-  const [salt, hash] = saved.split(':').map((part) => Buffer.from(part, 'hex'))
-  return timingSafeEqual(scryptSync(password, salt, 32), hash)
+  const [cost, salt, hash] = saved.split(':')
+  const again = scryptSync(password, Buffer.from(salt, 'hex'), 32, { N: Number(cost) })
+  return timingSafeEqual(again, Buffer.from(hash, 'hex'))
 }
