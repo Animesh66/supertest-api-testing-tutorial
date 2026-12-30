@@ -12,24 +12,24 @@ test.for([
   { field: 'from', bad: { from: 'tomorrow' } },
   { field: 'to', bad: { to: '2027-02-30' } },
   { field: 'to', bad: { to: '2027-07-10' } },
-])('$field: $bad', async ({ field, bad }, { api }) => {
-  const response = await api.post('/bookings').send({ ...newBooking(), ...bad }).expect(400)
+])('$field: $bad', async ({ field, bad }, { maya }) => {
+  const response = await maya.post('/bookings').send({ ...newBooking(), ...bad }).expect(400)
 
   expect(response.body.fields).toHaveProperty(field)
 })
 
-test('no body', async ({ api }) => {
-  await api.post('/bookings').expect(400)
+test('no body', async ({ maya }) => {
+  await maya.post('/bookings').expect(400)
 })
 
-test('broken JSON', async ({ api }) => {
-  await api
+test('broken JSON', async ({ maya }) => {
+  await maya
     .post('/bookings')
     .set('Content-Type', 'application/json')
     .send('{ "campsiteId": 3, "name": ')
     .expect(400, { error: 'The body is not valid JSON' })
 })
 
-test('a visitor cannot choose the price', async ({ api }) => {
-  await api.post('/bookings').send({ ...newBooking(), total: 1 }).expect(400)
+test('a visitor cannot choose the price', async ({ maya }) => {
+  await maya.post('/bookings').send({ ...newBooking(), total: 1 }).expect(400)
 })

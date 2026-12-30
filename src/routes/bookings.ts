@@ -7,7 +7,7 @@ import { badRequest, validBody } from '../validate.ts'
 const DAY = 24 * 60 * 60 * 1000
 const countNights = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY
 
-type Input = Omit<Booking, 'id' | 'total'>
+type Input = Omit<Booking, 'id' | 'total' | 'userId'>
 type Check = { status: number; error: string } | { total: number }
 
 export function bookingsRouter(db: Database) {
@@ -45,10 +45,10 @@ export function bookingsRouter(db: Database) {
 
     const booking = db
       .prepare(
-        `INSERT INTO bookings (campsiteId, name, guests, "from", "to", total)
-         VALUES (:campsiteId, :name, :guests, :from, :to, :total) RETURNING *`,
+        `INSERT INTO bookings (campsiteId, name, guests, "from", "to", total, userId)
+         VALUES (:campsiteId, :name, :guests, :from, :to, :total, :userId) RETURNING *`,
       )
-      .get({ ...req.body, total: result.total }) as Booking
+      .get({ ...req.body, total: result.total, userId: res.locals.user.id }) as Booking
 
     res.status(201).location(`/bookings/${booking.id}`).json(booking)
   })
@@ -63,7 +63,7 @@ export function bookingsRouter(db: Database) {
     const booking = findBooking(req.params.id)
     if (!booking) return res.status(404).json({ error: 'Booking not found' })
 
-    const { id, total, ...old } = booking
+    const { id, total, userId, ...old } = booking
     const input = bookingInput.safeParse({ ...old, ...req.body })
     if (!input.success) return res.status(400).json(badRequest(input.error))
 

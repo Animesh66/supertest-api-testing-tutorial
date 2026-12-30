@@ -23,6 +23,17 @@ export type Booking = {
   from: string
   to: string
   total: number
+  userId: number
 }
 
 export type Campsite = (typeof campsites)[number]
+
+export const users = [
+  { id: 1, name: 'Maya', email: 'maya@example.com', role: 'camper' },
+  { id: 2, name: 'Leo', email: 'leo@example.com', role: 'camper' },
+  { id: 3, name: 'Rita', email: 'rita@example.com', role: 'ranger' },
+]
+
+export const TRAINING_PASSWORD = 'pine-trail-2027'
+
+export type User = (typeof users)[number] & { password: string }

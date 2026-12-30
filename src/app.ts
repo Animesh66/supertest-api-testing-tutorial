@@ -1,5 +1,7 @@
 import express from 'express'
+import { loginRouter, requireUser } from './auth.ts'
 import type { Database } from './db.ts'
+
 import { errorHandler, unknownPath } from './errors.ts'
 import { bookingsRouter } from './routes/bookings.ts'
 import { campsitesRouter } from './routes/campsites.ts'
@@ -16,7 +18,8 @@ export function createApp(db: Database) {
 
   app.use('/parks', parksRouter)
   app.use('/campsites', campsitesRouter(db))
-  app.use('/bookings', bookingsRouter(db))
+  app.use('/login', loginRouter(db))
+  app.use('/bookings', requireUser, bookingsRouter(db))
 
   app.use(unknownPath)
   app.use(errorHandler)
